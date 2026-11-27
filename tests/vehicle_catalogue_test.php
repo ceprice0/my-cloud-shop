@@ -2,21 +2,7 @@
 
 function db_connect()
 {
-    return new stdClass();
-}
-
-function sqlsrv_query($connection, $query)
-{
-    return false;
-}
-
-function sqlsrv_errors()
-{
-    return array();
-}
-
-function sqlsrv_close($connection)
-{
+    throw new RuntimeException('Simulated database outage.');
 }
 
 require_once __DIR__ . '/../vehicle_data.php';
