@@ -1,13 +1,40 @@
 <?php
 require_once __DIR__ . '/auth.php';
-require_once __DIR__ . '/vehicle_data.php';
 $signedInUser = signed_in_user();
-$allVehicles = vehicle_catalogue();
-$featuredVehicles = array_slice($allVehicles, 0, 3);
-$vehicleMakes = array_values(array_unique(array_map(function ($vehicle) { return $vehicle['make']; }, $allVehicles)));
-sort($vehicleMakes);
-$vehicleModels = array_values(array_unique(array_map(function ($vehicle) { return $vehicle['model']; }, $allVehicles)));
-sort($vehicleModels);
+$featuredVehicles = array(
+    array(
+        'make' => 'Porsche',
+        'model' => '911 Carrera 4S',
+        'year' => 2023,
+        'mileage' => '8,420 miles',
+        'engine' => 'Automatic',
+        'price' => 112950,
+        'tag' => 'New arrival',
+        'photo' => 'https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?auto=format&fit=crop&w=1000&q=85'
+    ),
+    array(
+        'make' => 'Aston Martin',
+        'model' => 'Vantage',
+        'year' => 2022,
+        'mileage' => '12,180 miles',
+        'engine' => 'Automatic',
+        'price' => 84500,
+        'tag' => 'Featured',
+        'photo' => 'https://images.unsplash.com/photo-1542282088-72c9c27ed0cd?auto=format&fit=crop&w=1000&q=85'
+    ),
+    array(
+        'make' => 'Mercedes-AMG',
+        'model' => 'GT',
+        'year' => 2024,
+        'mileage' => '2,100 miles',
+        'engine' => 'Automatic',
+        'price' => 126750,
+        'tag' => 'Collection',
+        'photo' => 'https://images.unsplash.com/photo-1553440569-bcc63803a83d?auto=format&fit=crop&w=1000&q=85'
+    )
+);
+$vehicleMakes = array('Aston Martin', 'Mercedes-AMG', 'Porsche');
+$vehicleModels = array('911 Carrera 4S', 'GT', 'Vantage');
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -473,7 +500,7 @@ footer a {
                     <p class="vehicle-meta"><?php echo (int) $vehicle['year']; ?> &nbsp;·&nbsp; <?php echo e($vehicle['mileage']); ?> &nbsp;·&nbsp; <?php echo e($vehicle['engine']); ?></p>
                     <div class="vehicle-bottom">
                         <span class="vehicle-price">&pound;<?php echo number_format($vehicle['price']); ?></span>
-                        <a class="vehicle-link" href="vehicle.php?id=<?php echo urlencode($vehicle['id']); ?>">View &rarr;</a>
+                        <a class="vehicle-link" href="<?php echo $signedInUser ? 'enquiry.php' : 'signin.php'; ?>">Enquire &rarr;</a>
                     </div>
                 </div>
             </article>
