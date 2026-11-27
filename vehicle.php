@@ -81,6 +81,7 @@ $csrfToken = csrf_token();
 <body>
 <nav class="nav"><a class="brand" href="index.php">Price Prestige Motors<span>Luxury &amp; Performance</span></a><button class="menu-toggle" type="button" aria-label="Open menu" aria-expanded="false" onclick="this.nextElementSibling.classList.toggle('open'); this.setAttribute('aria-expanded', this.nextElementSibling.classList.contains('open'));">&#9776;</button><div class="nav-links"><a href="products.php">Inventory</a><a href="cart.php">Cart</a><a href="favourites.php">Favourites</a><a href="compare.php">Compare</a><?php if ($signedInUser): ?><a href="account.php">My account</a><a href="logout.php">Sign out</a><?php else: ?><a href="signin.php">Sign in</a><?php endif; ?></div></nav>
 <main class="main">
+<?php if ($catalogueNotice = vehicle_catalogue_preview_notice()): ?><p role="status"><?php echo e($catalogueNotice); ?></p><?php endif; ?>
 <a class="back" href="products.php">&larr; Back to inventory</a>
 <div class="layout">
 <section class="gallery">

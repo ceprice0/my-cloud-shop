@@ -86,6 +86,7 @@ $csrfToken = csrf_token();
 <section class="surface">
     <span class="eyebrow">Your selection</span>
     <h1>Your cart</h1>
+    <?php if ($catalogueNotice = vehicle_catalogue_preview_notice()): ?><p role="status"><?php echo e($catalogueNotice); ?></p><?php endif; ?>
     <p>Review your vehicle selection before the simulated checkout.</p>
     <?php if ($notice): ?><p class="message" role="status"><?php echo e($notice); ?></p><?php endif; ?>
     <div class="cart-lines">

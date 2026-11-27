@@ -38,6 +38,7 @@ body{background:#f5f3ef;color:#171717;font-family:Arial,sans-serif}
 <?php else: ?>
     <h1>Arrange a viewing</h1>
     <p class="intro">Tell us which vehicle has caught your eye and our team will be in touch.</p>
+    <?php if ($catalogueNotice = vehicle_catalogue_preview_notice()): ?><p role="status"><?php echo e($catalogueNotice); ?></p><?php endif; ?>
     <form method="post">
         <div class="form-group"><label for="vehicle">Vehicle</label><input id="vehicle" name="vehicle" value="<?php echo e($vehicleName); ?>" placeholder="For example, Porsche 911 Carrera 4S" required></div>
         <div class="form-group"><label for="message">Message</label><textarea id="message" name="message" placeholder="Tell us how we can help"></textarea></div>

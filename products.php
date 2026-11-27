@@ -98,6 +98,9 @@ footer p,footer a{color:var(--muted);font-size:.74rem}
 </header>
 
 <main class="catalogue">
+    <?php if ($catalogueNotice = vehicle_catalogue_preview_notice()): ?>
+        <p role="status"><?php echo e($catalogueNotice); ?></p>
+    <?php endif; ?>
     <form class="filters" id="filters" method="get">
         <select id="make" name="make" aria-label="Filter by make">
             <option value="">All makes</option>
@@ -127,7 +130,7 @@ footer p,footer a{color:var(--muted);font-size:.74rem}
             <option value="high" <?php echo $selectedSort === 'high' ? 'selected' : ''; ?>>Price: High to low</option>
             <option value="newest" <?php echo $selectedSort === 'newest' ? 'selected' : ''; ?>>Year: Newest first</option>
         </select>
-        <span class="count" id="count"><?php echo count($vehicles); ?> vehicles available</span>
+        <span class="count" id="count"><?php echo vehicle_catalogue_is_preview() ? 'Sample inventory only' : count($vehicles) . ' vehicles available'; ?></span>
     </form>
 
     <div class="grid" id="inventory">
@@ -163,6 +166,7 @@ const inventory = document.getElementById("inventory");
 const count = document.getElementById("count");
 const empty = document.getElementById("empty");
 const cards = Array.from(inventory.querySelectorAll(".card"));
+const previewInventory = <?php echo vehicle_catalogue_is_preview() ? 'true' : 'false'; ?>;
 
 function updateInventory() {
     const make = document.getElementById("make").value;
@@ -189,7 +193,9 @@ function updateInventory() {
         if (sort === "newest") return Number(b.dataset.year) - Number(a.dataset.year);
         return cards.indexOf(a) - cards.indexOf(b);
     }).forEach((card) => inventory.appendChild(card));
-    count.textContent = `${visible.length} vehicle${visible.length === 1 ? "" : "s"} available`;
+    count.textContent = previewInventory
+        ? `${visible.length} sample vehicle${visible.length === 1 ? "" : "s"}`
+        : `${visible.length} vehicle${visible.length === 1 ? "" : "s"} available`;
     empty.style.display = visible.length ? "none" : "block";
 }
 

@@ -40,6 +40,11 @@ DB_PASSWORD=your-password
 
 Never commit database credentials to source control.
 
+If the live catalogue query fails, the storefront logs the failure and shows
+read-only sample vehicles with zero stock so browsing pages remain available.
+Checkout, order tracking, and administration still require the configured
+database and the schema migration below.
+
 ### Administrator account
 
 Register a normal account, then promote that account explicitly in SQL:

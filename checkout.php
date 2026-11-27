@@ -15,6 +15,10 @@ if (!$cart) {
 }
 
 $catalogue = vehicle_catalogue();
+$previewMode = vehicle_catalogue_is_preview();
+if ($previewMode) {
+    $error = 'Checkout is unavailable until live inventory is restored.';
+}
 $catalogueByProductId = array();
 $displayTotal = 0.0;
 foreach ($catalogue as $vehicle) {
@@ -26,7 +30,7 @@ foreach ($cart as $productId => $quantity) {
     }
 }
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$previewMode) {
     verify_csrf_token($_POST['csrf_token'] ?? null);
     $paymentMethod = (string) ($_POST['payment_method'] ?? '');
     if (!in_array($paymentMethod, array('demo_card', 'demo_wallet', 'demo_bank'), true)) {
@@ -157,6 +161,7 @@ $csrfToken = csrf_token();
 <section class="surface">
     <span class="eyebrow">Demo payment</span>
     <h1>Checkout</h1>
+    <?php if ($catalogueNotice = vehicle_catalogue_preview_notice()): ?><p role="status"><?php echo e($catalogueNotice); ?></p><?php endif; ?>
     <p>Signed in as <?php echo e($user['email']); ?>. Your current cart total is checked again against live inventory before an order is recorded.</p>
     <div class="notice"><strong>Virtual payment only.</strong> No real payment is taken. Do not enter card numbers or payment credentials.</div>
     <?php if ($error): ?><div class="error" role="alert"><?php echo e($error); ?></div><?php endif; ?>
@@ -170,7 +175,7 @@ $csrfToken = csrf_token();
             <option value="demo_bank">Simulated bank transfer</option>
         </select>
         <p class="cart-total"><span>Order total</span><strong>&pound;<?php echo number_format($displayTotal, 2); ?></strong></p>
-        <button class="btn" type="submit">Place demo order</button>
+        <button class="btn" type="submit" <?php echo $previewMode ? 'disabled' : ''; ?>>Place demo order</button>
         <a class="btn btn-secondary" href="cart.php">Return to cart</a>
     </form>
 </section>
