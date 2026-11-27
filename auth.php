@@ -6,6 +6,16 @@ require_once __DIR__ . '/config.php';
 
 function start_user_session(bool $remember = false): void
 {
+    if (!headers_sent()) {
+        header('X-Content-Type-Options: nosniff');
+        header('X-Frame-Options: DENY');
+        header('Referrer-Policy: strict-origin-when-cross-origin');
+        header('Permissions-Policy: camera=(), microphone=(), geolocation=()');
+        if (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') {
+            header('Strict-Transport-Security: max-age=31536000; includeSubDomains');
+        }
+    }
+
     if (session_status() === PHP_SESSION_ACTIVE) {
         if ($remember && isset($_COOKIE[session_name()])) {
             $params = session_get_cookie_params();
@@ -28,6 +38,8 @@ function start_user_session(bool $remember = false): void
         'httponly' => true,
         'samesite' => 'Lax'
     ));
+    ini_set('session.use_strict_mode', '1');
+    ini_set('session.use_only_cookies', '1');
     session_start();
 }
 
@@ -52,4 +64,143 @@ function require_signed_in(): array
     }
 
     return $user;
+}
+
+function csrf_token(): string
+{
+    start_user_session();
+
+    if (empty($_SESSION['csrf_token'])) {
+        $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+    }
+
+    return $_SESSION['csrf_token'];
+}
+
+function verify_csrf_token($token): void
+{
+    start_user_session();
+
+    if (!is_string($token) || empty($_SESSION['csrf_token']) || !hash_equals($_SESSION['csrf_token'], $token)) {
+        http_response_code(400);
+        exit('The form expired. Please go back, refresh the page, and try again.');
+    }
+}
+
+function require_admin(): array
+{
+    $user = require_signed_in();
+    $connection = db_connect();
+    $statement = sqlsrv_query($connection, 'SELECT role FROM shopusers WHERE id = ?', array($user['id']));
+
+    if ($statement === false) {
+        error_log('Admin role lookup failed: ' . json_encode(sqlsrv_errors() ?: array()));
+        sqlsrv_close($connection);
+        throw new RuntimeException('Unable to verify administrator access.');
+    }
+
+    $row = sqlsrv_fetch_array($statement, SQLSRV_FETCH_ASSOC);
+    sqlsrv_close($connection);
+
+    if (!$row || strtolower((string) $row['role']) !== 'admin') {
+        http_response_code(403);
+        exit('Administrator access is required.');
+    }
+
+    return $user;
+}
+
+function finish_user_login(array $account, bool $remember = false): bool
+{
+    start_user_session($remember);
+    session_regenerate_id(true);
+    unset($_SESSION['mfa_failed_attempts']);
+    $user = array(
+        'id' => (int) $account['id'],
+        'name' => (string) $account['name'],
+        'email' => (string) $account['email']
+    );
+
+    if (!empty($account['mfa_enabled'])) {
+        unset($_SESSION['user']);
+        $_SESSION['pending_mfa_user'] = $user;
+        $_SESSION['pending_mfa_remember'] = $remember;
+        return false;
+    }
+
+    $_SESSION['user'] = $user;
+    unset($_SESSION['pending_mfa_user'], $_SESSION['pending_mfa_remember']);
+    return true;
+}
+
+function generate_totp_secret(): string
+{
+    $bytes = random_bytes(20);
+    $alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+    $buffer = 0;
+    $bits = 0;
+    $encoded = '';
+
+    for ($i = 0; $i < strlen($bytes); $i++) {
+        $buffer = ($buffer << 8) | ord($bytes[$i]);
+        $bits += 8;
+        while ($bits >= 5) {
+            $bits -= 5;
+            $encoded .= $alphabet[($buffer >> $bits) & 31];
+        }
+        $buffer &= (1 << $bits) - 1;
+    }
+
+    if ($bits > 0) {
+        $encoded .= $alphabet[($buffer << (5 - $bits)) & 31];
+    }
+
+    return $encoded;
+}
+
+function totp_code_is_valid(string $secret, string $code, ?int $timestamp = null): bool
+{
+    if (!preg_match('/^[0-9]{6}$/', $code)) {
+        return false;
+    }
+
+    $alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+    $buffer = 0;
+    $bits = 0;
+    $key = '';
+    foreach (str_split(strtoupper(rtrim($secret, '='))) as $character) {
+        $value = strpos($alphabet, $character);
+        if ($value === false) {
+            return false;
+        }
+        $buffer = ($buffer << 5) | $value;
+        $bits += 5;
+        if ($bits >= 8) {
+            $bits -= 8;
+            $key .= chr(($buffer >> $bits) & 255);
+            $buffer &= (1 << $bits) - 1;
+        }
+    }
+
+    if (strlen($key) !== 20) {
+        return false;
+    }
+
+    $timestamp = $timestamp ?? time();
+    $counter = intdiv($timestamp, 30);
+    for ($offset = -1; $offset <= 1; $offset++) {
+        $current = $counter + $offset;
+        $message = pack('N2', intdiv($current, 4294967296), $current % 4294967296);
+        $hash = hash_hmac('sha1', $message, $key, true);
+        $position = ord($hash[19]) & 15;
+        $binary = ((ord($hash[$position]) & 127) << 24)
+            | ((ord($hash[$position + 1]) & 255) << 16)
+            | ((ord($hash[$position + 2]) & 255) << 8)
+            | (ord($hash[$position + 3]) & 255);
+        if (hash_equals(sprintf('%06d', $binary % 1000000), $code)) {
+            return true;
+        }
+    }
+
+    return false;
 }

@@ -1,3 +1,7 @@
+<?php
+require_once __DIR__ . '/auth.php';
+$csrfToken = csrf_token();
+?>
 <!DOCTYPE html>
 <html lang="en">
 
@@ -110,6 +114,7 @@ label{
 <p>Save your details for a smoother Price Prestige Motors experience.</p>
 
 <form method="post" action="process_register.php">
+<input type="hidden" name="csrf_token" value="<?php echo e($csrfToken); ?>">
 
 <div class="form-group">
 <label for="name">Full name</label>

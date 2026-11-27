@@ -10,6 +10,15 @@ $makes = array_unique(array_map(function ($vehicle) {
     return $vehicle['make'];
 }, $vehicles));
 sort($makes);
+$models = array_unique(array_map(function ($vehicle) {
+    return $vehicle['model'];
+}, $vehicles));
+sort($models);
+$selectedMake = (string) ($_GET['make'] ?? '');
+$selectedModel = (string) ($_GET['model'] ?? '');
+$selectedType = (string) ($_GET['type'] ?? '');
+$selectedPrice = (string) ($_GET['price'] ?? '');
+$selectedSort = (string) ($_GET['sort'] ?? 'featured');
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -51,6 +60,7 @@ select{background:var(--cream);border:1px solid var(--line);font:inherit;font-si
 .details h2{font-size:1.35rem}
 .meta{color:var(--muted);font-size:.76rem;line-height:1.7;margin:8px 0 18px}
 .bottom{align-items:center;border-top:1px solid var(--line);display:flex;justify-content:space-between;padding-top:14px}
+.stock{color:var(--muted);font-size:.72rem;margin-top:8px}
 .price{font-size:1rem;font-weight:600}
 .enquire{color:var(--gold);font-size:.68rem;letter-spacing:.12em;text-transform:uppercase}
 .empty{display:none;grid-column:1/-1;padding:35px;text-align:center}
@@ -77,7 +87,7 @@ footer p,footer a{color:var(--muted);font-size:.74rem}
             <a href="signin.php">Sign in</a>
             <a href="register.php">Create account</a>
         <?php endif; ?>
-        <a class="nav-button" href="cart.php">Enquiry list</a>
+        <a class="nav-button" href="cart.php">Cart</a>
     </div>
 </nav>
 
@@ -88,31 +98,41 @@ footer p,footer a{color:var(--muted);font-size:.74rem}
 </header>
 
 <main class="catalogue">
-    <form class="filters" id="filters">
-        <select id="make" aria-label="Filter by make">
+    <form class="filters" id="filters" method="get">
+        <select id="make" name="make" aria-label="Filter by make">
             <option value="">All makes</option>
             <?php foreach ($makes as $make): ?>
-                <option value="<?php echo htmlspecialchars($make, ENT_QUOTES, 'UTF-8'); ?>"><?php echo htmlspecialchars($make, ENT_QUOTES, 'UTF-8'); ?></option>
+                <option value="<?php echo htmlspecialchars($make, ENT_QUOTES, 'UTF-8'); ?>" <?php echo $selectedMake === $make ? 'selected' : ''; ?>><?php echo htmlspecialchars($make, ENT_QUOTES, 'UTF-8'); ?></option>
             <?php endforeach; ?>
         </select>
-        <select id="type" aria-label="Filter by vehicle type">
-            <option value="">All vehicle types</option>
-            <option>Sports car</option>
-            <option>Luxury SUV</option>
-            <option>Grand tourer</option>
+        <select id="model" name="model" aria-label="Filter by model">
+            <option value="">All models</option>
+            <?php foreach ($models as $model): ?><option value="<?php echo htmlspecialchars($model, ENT_QUOTES, 'UTF-8'); ?>" <?php echo $selectedModel === $model ? 'selected' : ''; ?>><?php echo htmlspecialchars($model, ENT_QUOTES, 'UTF-8'); ?></option><?php endforeach; ?>
         </select>
-        <select id="sort" aria-label="Sort inventory">
-            <option value="featured">Sort: Featured</option>
-            <option value="low">Price: Low to high</option>
-            <option value="high">Price: High to low</option>
-            <option value="newest">Year: Newest first</option>
+        <select id="type" name="type" aria-label="Filter by vehicle type">
+            <option value="">All vehicle types</option>
+            <option value="Sports car" <?php echo $selectedType === 'Sports car' ? 'selected' : ''; ?>>Sports car</option>
+            <option value="Luxury SUV" <?php echo $selectedType === 'Luxury SUV' ? 'selected' : ''; ?>>Luxury SUV</option>
+            <option value="Grand tourer" <?php echo $selectedType === 'Grand tourer' ? 'selected' : ''; ?>>Grand tourer</option>
+        </select>
+        <select id="price" name="price" aria-label="Filter by price">
+            <option value="">Any price</option>
+            <option value="under-100000" <?php echo $selectedPrice === 'under-100000' ? 'selected' : ''; ?>>Under &pound;100,000</option>
+            <option value="100000-150000" <?php echo $selectedPrice === '100000-150000' ? 'selected' : ''; ?>>&pound;100,000 - &pound;150,000</option>
+            <option value="over-150000" <?php echo $selectedPrice === 'over-150000' ? 'selected' : ''; ?>>Over &pound;150,000</option>
+        </select>
+        <select id="sort" name="sort" aria-label="Sort inventory">
+            <option value="featured" <?php echo $selectedSort === 'featured' ? 'selected' : ''; ?>>Sort: Featured</option>
+            <option value="low" <?php echo $selectedSort === 'low' ? 'selected' : ''; ?>>Price: Low to high</option>
+            <option value="high" <?php echo $selectedSort === 'high' ? 'selected' : ''; ?>>Price: High to low</option>
+            <option value="newest" <?php echo $selectedSort === 'newest' ? 'selected' : ''; ?>>Year: Newest first</option>
         </select>
         <span class="count" id="count"><?php echo count($vehicles); ?> vehicles available</span>
     </form>
 
     <div class="grid" id="inventory">
         <?php foreach ($vehicles as $vehicle): ?>
-            <article class="card" data-make="<?php echo htmlspecialchars($vehicle['make'], ENT_QUOTES, 'UTF-8'); ?>" data-type="<?php echo htmlspecialchars($vehicle['type'], ENT_QUOTES, 'UTF-8'); ?>" data-price="<?php echo $vehicle['price']; ?>" data-year="<?php echo $vehicle['year']; ?>">
+            <article class="card" data-make="<?php echo htmlspecialchars($vehicle['make'], ENT_QUOTES, 'UTF-8'); ?>" data-model="<?php echo htmlspecialchars($vehicle['model'], ENT_QUOTES, 'UTF-8'); ?>" data-type="<?php echo htmlspecialchars($vehicle['type'], ENT_QUOTES, 'UTF-8'); ?>" data-price="<?php echo $vehicle['price']; ?>" data-year="<?php echo $vehicle['year']; ?>">
                 <div class="photo">
                     <span class="tag"><?php echo htmlspecialchars($vehicle['tag'], ENT_QUOTES, 'UTF-8'); ?></span>
                     <img src="<?php echo htmlspecialchars($vehicle['photo'], ENT_QUOTES, 'UTF-8'); ?>" alt="Representative <?php echo htmlspecialchars($vehicle['make'] . ' ' . $vehicle['model'], ENT_QUOTES, 'UTF-8'); ?> photography" loading="lazy">
@@ -121,6 +141,7 @@ footer p,footer a{color:var(--muted);font-size:.74rem}
                 <div class="details">
                     <h2><a href="vehicle.php?id=<?php echo urlencode($vehicle['id']); ?>"><?php echo htmlspecialchars($vehicle['make'] . ' ' . $vehicle['model'], ENT_QUOTES, 'UTF-8'); ?></a></h2>
                     <p class="meta"><?php echo $vehicle['year']; ?> &nbsp;·&nbsp; <?php echo htmlspecialchars($vehicle['mileage'], ENT_QUOTES, 'UTF-8'); ?><br><?php echo htmlspecialchars($vehicle['engine'], ENT_QUOTES, 'UTF-8'); ?> &nbsp;·&nbsp; <?php echo htmlspecialchars($vehicle['type'], ENT_QUOTES, 'UTF-8'); ?></p>
+                    <p class="stock"><?php echo $vehicle['stock'] > 0 ? (int) $vehicle['stock'] . ' in stock' : 'Currently unavailable'; ?></p>
                     <div class="bottom">
                         <span class="price">&pound;<?php echo number_format($vehicle['price']); ?></span>
                         <a class="enquire" href="vehicle.php?id=<?php echo urlencode($vehicle['id']); ?>">View details &rarr;</a>
@@ -145,9 +166,21 @@ const cards = Array.from(inventory.querySelectorAll(".card"));
 
 function updateInventory() {
     const make = document.getElementById("make").value;
+    const model = document.getElementById("model").value;
     const type = document.getElementById("type").value;
+    const price = document.getElementById("price").value;
     const sort = document.getElementById("sort").value;
-    const visible = cards.filter((card) => (!make || card.dataset.make === make) && (!type || card.dataset.type === type));
+    const visible = cards.filter((card) => {
+        const amount = Number(card.dataset.price);
+        const inPriceRange = !price
+            || (price === "under-100000" && amount < 100000)
+            || (price === "100000-150000" && amount >= 100000 && amount <= 150000)
+            || (price === "over-150000" && amount > 150000);
+        return (!make || card.dataset.make === make)
+            && (!model || card.dataset.model === model)
+            && (!type || card.dataset.type === type)
+            && inPriceRange;
+    });
 
     cards.forEach((card) => { card.hidden = !visible.includes(card); });
     visible.sort((a, b) => {
@@ -161,6 +194,7 @@ function updateInventory() {
 }
 
 filters.addEventListener("change", updateInventory);
+updateInventory();
 </script>
 </body>
 </html>

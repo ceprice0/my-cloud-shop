@@ -1,22 +1,35 @@
 <?php
 
 require_once __DIR__ . '/config.php';
+require_once __DIR__ . '/auth.php';
 
 $totalUsers = 0;
+$totalProducts = 0;
+$totalOrders = 0;
 $error = null;
 
 try {
+    require_admin();
     $conn = db_connect();
-    $stmt = sqlsrv_query($conn, 'SELECT COUNT(*) AS totalusers FROM shopusers');
+    $stmt = sqlsrv_query(
+        $conn,
+        'SELECT
+            (SELECT COUNT(*) FROM shopusers) AS totalusers,
+            (SELECT COUNT(*) FROM Products WHERE IsActive = 1) AS totalproducts,
+            (SELECT COUNT(*) FROM Orders) AS totalorders'
+    );
 
     if ($stmt === false) {
-        throw new RuntimeException('Customer count query failed.');
+        throw new RuntimeException('Dashboard query failed.');
     }
 
     $row = sqlsrv_fetch_array($stmt, SQLSRV_FETCH_ASSOC);
     $totalUsers = (int) ($row['totalusers'] ?? 0);
+    $totalProducts = (int) ($row['totalproducts'] ?? 0);
+    $totalOrders = (int) ($row['totalorders'] ?? 0);
     sqlsrv_close($conn);
 } catch (Throwable $exception) {
+    error_log('Dashboard unavailable: ' . $exception->getMessage());
     $error = 'Analytics are temporarily unavailable. Please try again later.';
 }
 
@@ -132,13 +145,13 @@ h1{
 
     <div class="metrics">
     <div class="metric">
-        <strong>Products available: 5</strong>
+        <strong>Products available: <?php echo $error ? 'Unavailable' : $totalProducts; ?></strong>
         <span>Current catalogue items</span>
     </div>
 
     <div class="metric">
-        <strong>Orders processed: 3</strong>
-        <span>Sample order activity</span>
+        <strong>Orders placed: <?php echo $error ? 'Unavailable' : $totalOrders; ?></strong>
+        <span>Live order activity</span>
     </div>
 
     <div class="metric">
@@ -162,6 +175,8 @@ h1{
     </div>
     </div>
 
+    <a href="admin_products.php" class="btn">Manage products</a>
+    <a href="admin_orders.php" class="btn">Manage orders</a>
     <a href="index.php" class="btn">Back home</a>
 
 </div>

@@ -9,6 +9,7 @@ if ($user !== null) {
 }
 
 $error = $_GET['error'] ?? null;
+$csrfToken = csrf_token();
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -42,11 +43,15 @@ input{border:1px solid #dedbd4;border-radius:0;box-sizing:border-box;font:inheri
 <p class="intro">Sign in to manage your enquiries and continue your vehicle search.</p>
 <?php if ($error): ?><div class="error" role="alert"><?php echo e($error); ?></div><?php endif; ?>
 <form method="post" action="process_login.php">
+<input type="hidden" name="csrf_token" value="<?php echo e($csrfToken); ?>">
 <div class="form-group"><label for="email">Email address</label><input id="email" type="email" name="email" autocomplete="email" required></div>
 <div class="form-group"><label for="password">Password</label><input id="password" type="password" name="password" autocomplete="current-password" required></div>
 <label class="remember"><input type="checkbox" name="remember" value="1"> Keep me signed in for 30 days</label>
 <button class="button" type="submit">Sign in</button>
 </form>
+<?php if (environment_value('GOOGLE_CLIENT_ID') && environment_value('GOOGLE_CLIENT_SECRET') && environment_value('GOOGLE_REDIRECT_URI')): ?>
+<p class="alternate"><a href="google_oauth.php">Continue with Google</a></p>
+<?php endif; ?>
 <p class="alternate">New to Price Prestige Motors? <a href="register.php">Create an account</a></p>
 </div>
 </main>

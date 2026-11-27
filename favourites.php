@@ -6,14 +6,16 @@ require_once __DIR__ . '/vehicle_data.php';
 require_signed_in();
 start_user_session();
 
-if (isset($_GET['remove'])) {
-    $_SESSION['favourites'] = array_values(array_diff($_SESSION['favourites'] ?? array(), array((string) $_GET['remove'])));
-    header('Location: favourites.php');
-    exit();
-}
-
-if (isset($_GET['clear'])) {
-    unset($_SESSION['favourites']);
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    verify_csrf_token($_POST['csrf_token'] ?? null);
+    if (($_POST['action'] ?? '') === 'remove' && isset($_POST['vehicle_id'])) {
+        $_SESSION['favourites'] = array_values(array_diff($_SESSION['favourites'] ?? array(), array((string) $_POST['vehicle_id'])));
+    } elseif (($_POST['action'] ?? '') === 'clear') {
+        unset($_SESSION['favourites']);
+    } else {
+        http_response_code(400);
+        exit('Invalid favourites action.');
+    }
     header('Location: favourites.php');
     exit();
 }
@@ -22,6 +24,7 @@ $favouriteIds = $_SESSION['favourites'] ?? array();
 $vehicles = array_values(array_filter(vehicle_catalogue(), function ($vehicle) use ($favouriteIds) {
     return in_array($vehicle['id'], $favouriteIds, true);
 }));
+$csrfToken = csrf_token();
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -38,9 +41,9 @@ body{background:#f5f3ef;color:#171717;font-family:Arial,sans-serif;margin:0}.wra
 <span class="eyebrow">Your shortlist</span>
 <h1>Saved favourites</h1>
 <p class="intro">Keep the vehicles you are considering in one place.</p>
-<div class="actions"><a class="button" href="products.php">Browse inventory</a><a class="button light" href="compare.php">View comparison</a><?php if ($vehicles): ?><a class="button light" href="favourites.php?clear=1">Remove all</a><?php endif; ?></div>
+<div class="actions"><a class="button" href="products.php">Browse inventory</a><a class="button light" href="compare.php">View comparison</a><?php if ($vehicles): ?><form method="post"><input type="hidden" name="csrf_token" value="<?php echo e($csrfToken); ?>"><input type="hidden" name="action" value="clear"><button class="button light" type="submit">Remove all</button></form><?php endif; ?></div>
 <div class="grid">
-<?php if (!$vehicles): ?><p>No favourites saved yet. Open a vehicle and choose “Save to favourites”.</p><?php else: ?><?php foreach ($vehicles as $vehicle): ?><article class="card"><img src="<?php echo e($vehicle['photo']); ?>" alt="<?php echo e($vehicle['make'].' '.$vehicle['model']); ?>"><h2><?php echo e($vehicle['make'].' '.$vehicle['model']); ?></h2><p>&pound;<?php echo number_format($vehicle['price']); ?> &middot; <?php echo e($vehicle['mileage']); ?></p><div class="card-actions"><a href="vehicle.php?id=<?php echo urlencode($vehicle['id']); ?>">View details</a><a href="favourites.php?remove=<?php echo urlencode($vehicle['id']); ?>">Remove</a></div></article><?php endforeach; ?><?php endif; ?>
+<?php if (!$vehicles): ?><p>No favourites saved yet. Open a vehicle and choose “Save to favourites”.</p><?php else: ?><?php foreach ($vehicles as $vehicle): ?><article class="card"><img src="<?php echo e($vehicle['photo']); ?>" alt="<?php echo e($vehicle['make'].' '.$vehicle['model']); ?>"><h2><?php echo e($vehicle['make'].' '.$vehicle['model']); ?></h2><p>&pound;<?php echo number_format($vehicle['price']); ?> &middot; <?php echo e($vehicle['mileage']); ?></p><div class="card-actions"><a href="vehicle.php?id=<?php echo urlencode($vehicle['id']); ?>">View details</a><form method="post"><input type="hidden" name="csrf_token" value="<?php echo e($csrfToken); ?>"><input type="hidden" name="action" value="remove"><input type="hidden" name="vehicle_id" value="<?php echo e($vehicle['id']); ?>"><button type="submit">Remove</button></form></div></article><?php endforeach; ?><?php endif; ?>
 </div>
 </main>
 </body>

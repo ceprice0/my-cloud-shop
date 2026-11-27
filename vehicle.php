@@ -23,17 +23,41 @@ $_SESSION['recent_vehicles'] = array_values(array_unique(array_merge(array($vehi
 $_SESSION['recent_vehicles'] = array_slice($_SESSION['recent_vehicles'], 0, 6);
 $favourites = $_SESSION['favourites'] ?? array();
 $signedInUser = signed_in_user();
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'favourite') {
-    if (in_array($vehicle['id'], $favourites, true)) {
-        $favourites = array_values(array_diff($favourites, array($vehicle['id'])));
-    } else {
-        $favourites[] = $vehicle['id'];
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    verify_csrf_token($_POST['csrf_token'] ?? null);
+    $action = (string) ($_POST['action'] ?? '');
+
+    if ($action === 'favourite') {
+        if (in_array($vehicle['id'], $favourites, true)) {
+            $favourites = array_values(array_diff($favourites, array($vehicle['id'])));
+        } else {
+            $favourites[] = $vehicle['id'];
+        }
+        $_SESSION['favourites'] = $favourites;
+        header('Location: vehicle.php?id=' . urlencode($vehicle['id']));
+        exit();
     }
-    $_SESSION['favourites'] = $favourites;
-    header('Location: vehicle.php?id=' . urlencode($vehicle['id']));
-    exit();
+
+    if ($action === 'add_to_cart') {
+        if (!isset($_SESSION['cart']) || !is_array($_SESSION['cart'])) {
+            $_SESSION['cart'] = array();
+        }
+        $inCart = (int) ($_SESSION['cart'][$vehicle['product_id']] ?? 0);
+        if ($vehicle['stock'] < 1 || $inCart >= $vehicle['stock']) {
+            $_SESSION['cart_notice'] = 'The requested quantity is not available in stock.';
+        } else {
+            $_SESSION['cart'][$vehicle['product_id']] = $inCart + 1;
+            $_SESSION['cart_notice'] = 'Added to your cart.';
+        }
+        header('Location: cart.php');
+        exit();
+    }
+
+    http_response_code(400);
+    exit('Invalid vehicle action.');
 }
 $isFavourite = in_array($vehicle['id'], $favourites, true);
+$csrfToken = csrf_token();
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -55,7 +79,7 @@ $isFavourite = in_array($vehicle['id'], $favourites, true);
 </style>
 </head>
 <body>
-<nav class="nav"><a class="brand" href="index.php">Price Prestige Motors<span>Luxury &amp; Performance</span></a><button class="menu-toggle" type="button" aria-label="Open menu" aria-expanded="false" onclick="this.nextElementSibling.classList.toggle('open'); this.setAttribute('aria-expanded', this.nextElementSibling.classList.contains('open'));">&#9776;</button><div class="nav-links"><a href="products.php">Inventory</a><a href="favourites.php">Favourites</a><a href="compare.php">Compare</a><?php if ($signedInUser): ?><a href="account.php">My account</a><a href="logout.php">Sign out</a><?php else: ?><a href="signin.php">Sign in</a><?php endif; ?></div></nav>
+<nav class="nav"><a class="brand" href="index.php">Price Prestige Motors<span>Luxury &amp; Performance</span></a><button class="menu-toggle" type="button" aria-label="Open menu" aria-expanded="false" onclick="this.nextElementSibling.classList.toggle('open'); this.setAttribute('aria-expanded', this.nextElementSibling.classList.contains('open'));">&#9776;</button><div class="nav-links"><a href="products.php">Inventory</a><a href="cart.php">Cart</a><a href="favourites.php">Favourites</a><a href="compare.php">Compare</a><?php if ($signedInUser): ?><a href="account.php">My account</a><a href="logout.php">Sign out</a><?php else: ?><a href="signin.php">Sign in</a><?php endif; ?></div></nav>
 <main class="main">
 <a class="back" href="products.php">&larr; Back to inventory</a>
 <div class="layout">
@@ -69,9 +93,10 @@ $isFavourite = in_array($vehicle['id'], $favourites, true);
 <p class="meta"><?php echo $vehicle['year']; ?> &nbsp;·&nbsp; <?php echo e($vehicle['mileage']); ?> &nbsp;·&nbsp; <?php echo e($vehicle['type']); ?></p>
 <div class="price">&pound;<?php echo number_format($vehicle['price']); ?></div>
 <div class="actions">
+<form method="post"><input type="hidden" name="csrf_token" value="<?php echo e($csrfToken); ?>"><input type="hidden" name="action" value="add_to_cart"><button class="button" type="submit" <?php echo $vehicle['stock'] < 1 ? 'disabled' : ''; ?>><?php echo $vehicle['stock'] < 1 ? 'Out of stock' : 'Add to cart'; ?></button></form>
 <a class="button alt" href="customer_forms.php?type=testdrive&amp;vehicle=<?php echo urlencode($vehicle['id']); ?>">Arrange a test drive</a>
 <a class="button" href="enquiry.php?vehicle=<?php echo urlencode($vehicle['id']); ?>">Enquire about this vehicle</a>
-<form method="post"><input type="hidden" name="action" value="favourite"><button class="button light" type="submit"><?php echo $isFavourite ? 'Remove from favourites' : 'Save to favourites'; ?></button></form>
+<form method="post"><input type="hidden" name="csrf_token" value="<?php echo e($csrfToken); ?>"><input type="hidden" name="action" value="favourite"><button class="button light" type="submit"><?php echo $isFavourite ? 'Remove from favourites' : 'Save to favourites'; ?></button></form>
 <a class="button light" href="compare.php?add=<?php echo urlencode($vehicle['id']); ?>">Add to comparison</a>
 </div>
 </section>

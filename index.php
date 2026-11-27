@@ -1,6 +1,13 @@
 <?php
 require_once __DIR__ . '/auth.php';
+require_once __DIR__ . '/vehicle_data.php';
 $signedInUser = signed_in_user();
+$allVehicles = vehicle_catalogue();
+$featuredVehicles = array_slice($allVehicles, 0, 3);
+$vehicleMakes = array_values(array_unique(array_map(function ($vehicle) { return $vehicle['make']; }, $allVehicles)));
+sort($vehicleMakes);
+$vehicleModels = array_values(array_unique(array_map(function ($vehicle) { return $vehicle['model']; }, $allVehicles)));
+sort($vehicleModels);
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -395,8 +402,10 @@ footer a {
         <a href="#about">Our Approach</a>
         <a href="favourites.php">Favourites</a>
         <a href="compare.php">Compare</a>
+        <a href="cart.php">Cart</a>
         <?php if ($signedInUser): ?>
             <a href="account.php">My account</a>
+            <a href="orders.php">Orders</a>
             <a href="enquiry.php">My enquiry</a>
             <a class="nav-button" href="logout.php">Sign out</a>
         <?php else: ?>
@@ -419,29 +428,26 @@ footer a {
 
     <section class="search-panel" aria-label="Search inventory">
         <h2>Find your next car</h2>
-        <form class="search-fields">
-            <select aria-label="Make">
-                <option>Any make</option>
-                <option>Aston Martin</option>
-                <option>Porsche</option>
-                <option>Mercedes-Benz</option>
+        <form class="search-fields" action="products.php" method="get">
+            <select name="make" aria-label="Make">
+                <option value="">Any make</option>
+                <?php foreach ($vehicleMakes as $make): ?><option value="<?php echo e($make); ?>"><?php echo e($make); ?></option><?php endforeach; ?>
             </select>
-            <select aria-label="Model">
-                <option>Any model</option>
-                <option>911</option>
-                <option>DBX</option>
-                <option>AMG GT</option>
+            <select name="model" aria-label="Model">
+                <option value="">Any model</option>
+                <?php foreach ($vehicleModels as $model): ?><option value="<?php echo e($model); ?>"><?php echo e($model); ?></option><?php endforeach; ?>
             </select>
-            <select aria-label="Price">
-                <option>Any price</option>
-                <option>Under &pound;50,000</option>
-                <option>&pound;50,000 - &pound;100,000</option>
-                <option>Over &pound;100,000</option>
+            <select name="price" aria-label="Price">
+                <option value="">Any price</option>
+                <option value="under-100000">Under &pound;100,000</option>
+                <option value="100000-150000">&pound;100,000 - &pound;150,000</option>
+                <option value="over-150000">Over &pound;150,000</option>
             </select>
-            <select aria-label="Vehicle type">
-                <option>All vehicles</option>
-                <option>Sports cars</option>
-                <option>Luxury SUVs</option>
+            <select name="type" aria-label="Vehicle type">
+                <option value="">All vehicles</option>
+                <option value="Sports car">Sports cars</option>
+                <option value="Luxury SUV">Luxury SUVs</option>
+                <option value="Grand tourer">Grand tourers</option>
             </select>
             <button class="search-button" type="submit">Search</button>
         </form>
@@ -456,48 +462,22 @@ footer a {
             <a href="products.php">View all inventory &rarr;</a>
         </div>
         <div class="inventory-grid">
+            <?php foreach ($featuredVehicles as $vehicle): ?>
             <article class="vehicle-card">
                 <div class="vehicle-image">
-                    <img src="https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?auto=format&fit=crop&w=1000&q=85" alt="Performance sports car">
-                    <span class="vehicle-tag">New arrival</span>
+                    <img src="<?php echo e($vehicle['photo']); ?>" alt="<?php echo e($vehicle['make'] . ' ' . $vehicle['model']); ?>">
+                    <span class="vehicle-tag"><?php echo e($vehicle['tag']); ?></span>
                 </div>
                 <div class="vehicle-info">
-                    <h3>Porsche 911 Carrera 4S</h3>
-                    <p class="vehicle-meta">2023 &nbsp;·&nbsp; 8,420 miles &nbsp;·&nbsp; Automatic</p>
+                    <h3><?php echo e($vehicle['make'] . ' ' . $vehicle['model']); ?></h3>
+                    <p class="vehicle-meta"><?php echo (int) $vehicle['year']; ?> &nbsp;·&nbsp; <?php echo e($vehicle['mileage']); ?> &nbsp;·&nbsp; <?php echo e($vehicle['engine']); ?></p>
                     <div class="vehicle-bottom">
-                        <span class="vehicle-price">&pound;112,950</span>
-                        <a class="vehicle-link" href="<?php echo $signedInUser ? 'enquiry.php' : 'signin.php'; ?>">Enquire &rarr;</a>
+                        <span class="vehicle-price">&pound;<?php echo number_format($vehicle['price']); ?></span>
+                        <a class="vehicle-link" href="vehicle.php?id=<?php echo urlencode($vehicle['id']); ?>">View &rarr;</a>
                     </div>
                 </div>
             </article>
-            <article class="vehicle-card">
-                <div class="vehicle-image">
-                    <img src="https://images.unsplash.com/photo-1542282088-72c9c27ed0cd?auto=format&fit=crop&w=1000&q=85" alt="Luxury sports coupe">
-                    <span class="vehicle-tag">Featured</span>
-                </div>
-                <div class="vehicle-info">
-                    <h3>Aston Martin Vantage</h3>
-                    <p class="vehicle-meta">2022 &nbsp;·&nbsp; 12,180 miles &nbsp;·&nbsp; Automatic</p>
-                    <div class="vehicle-bottom">
-                        <span class="vehicle-price">&pound;84,500</span>
-                        <a class="vehicle-link" href="<?php echo $signedInUser ? 'enquiry.php' : 'signin.php'; ?>">Enquire &rarr;</a>
-                    </div>
-                </div>
-            </article>
-            <article class="vehicle-card">
-                <div class="vehicle-image">
-                    <img src="https://images.unsplash.com/photo-1553440569-bcc63803a83d?auto=format&fit=crop&w=1000&q=85" alt="Luxury performance car">
-                    <span class="vehicle-tag">Collection</span>
-                </div>
-                <div class="vehicle-info">
-                    <h3>Mercedes-AMG GT</h3>
-                    <p class="vehicle-meta">2024 &nbsp;·&nbsp; 2,100 miles &nbsp;·&nbsp; Automatic</p>
-                    <div class="vehicle-bottom">
-                        <span class="vehicle-price">&pound;126,750</span>
-                        <a class="vehicle-link" href="<?php echo $signedInUser ? 'enquiry.php' : 'signin.php'; ?>">Enquire &rarr;</a>
-                    </div>
-                </div>
-            </article>
+            <?php endforeach; ?>
         </div>
     </section>
 

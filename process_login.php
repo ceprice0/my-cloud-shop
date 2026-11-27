@@ -7,6 +7,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     exit();
 }
 
+verify_csrf_token($_POST['csrf_token'] ?? null);
 $email = strtolower(trim($_POST['email'] ?? ''));
 $password = $_POST['password'] ?? '';
 $remember = isset($_POST['remember']);
@@ -18,7 +19,7 @@ if (!filter_var($email, FILTER_VALIDATE_EMAIL) || $password === '') {
 
 try {
     $conn = db_connect();
-    $stmt = sqlsrv_query($conn, 'SELECT id, name, email, password FROM shopusers WHERE email = ?', array($email));
+    $stmt = sqlsrv_query($conn, 'SELECT id, name, email, password, mfa_enabled FROM shopusers WHERE email = ?', array($email));
 
     if ($stmt === false) {
         error_log('Login query failed: ' . json_encode(sqlsrv_errors() ?: array()));
@@ -33,15 +34,8 @@ try {
         exit();
     }
 
-    start_user_session($remember);
-    session_regenerate_id(true);
-    $_SESSION['user'] = array(
-        'id' => (int) $account['id'],
-        'name' => (string) $account['name'],
-        'email' => (string) $account['email']
-    );
-
-    header('Location: index.php');
+    $authenticated = finish_user_login($account, $remember);
+    header('Location: ' . ($authenticated ? 'index.php' : 'mfa_verify.php'));
     exit();
 } catch (Throwable $exception) {
     error_log('Login failed: ' . $exception->getMessage());
