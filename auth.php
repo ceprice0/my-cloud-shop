@@ -4,14 +4,24 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/config.php';
 
+// Azure App Service terminates TLS at its front end, so PHP only sees the original scheme via X-Forwarded-Proto.
+function request_is_https(array $server): bool
+{
+    if (!empty($server['HTTPS']) && strtolower((string) $server['HTTPS']) !== 'off') {
+        return true;
+    }
+    return strtolower((string) ($server['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https';
+}
+
 function start_user_session(bool $remember = false): void
 {
+    $isHttps = request_is_https($_SERVER);
     if (!headers_sent()) {
         header('X-Content-Type-Options: nosniff');
         header('X-Frame-Options: DENY');
         header('Referrer-Policy: strict-origin-when-cross-origin');
         header('Permissions-Policy: camera=(), microphone=(), geolocation=()');
-        if (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') {
+        if ($isHttps) {
             header('Strict-Transport-Security: max-age=31536000; includeSubDomains');
         }
     }
@@ -34,7 +44,7 @@ function start_user_session(bool $remember = false): void
     session_set_cookie_params(array(
         'lifetime' => $lifetime,
         'path' => '/',
-        'secure' => !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off',
+        'secure' => $isHttps,
         'httponly' => true,
         'samesite' => 'Lax'
     ));

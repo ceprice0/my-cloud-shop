@@ -16,4 +16,17 @@ if (!preg_match('/^[A-Z2-7]{32}$/', generate_totp_secret())) {
     throw new RuntimeException('The generated TOTP secret has an invalid format.');
 }
 
+if (!request_is_https(array('HTTP_X_FORWARDED_PROTO' => 'https'))) {
+    throw new RuntimeException('A request forwarded over HTTPS by the App Service front end was treated as insecure.');
+}
+if (!request_is_https(array('HTTPS' => 'on'))) {
+    throw new RuntimeException('A direct HTTPS request was treated as insecure.');
+}
+if (request_is_https(array('HTTPS' => 'off', 'HTTP_X_FORWARDED_PROTO' => 'http'))) {
+    throw new RuntimeException('A plain HTTP request was treated as secure.');
+}
+if (request_is_https(array())) {
+    throw new RuntimeException('A request with no scheme information was treated as secure.');
+}
+
 echo "Authentication tests passed.\n";
