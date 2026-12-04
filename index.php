@@ -494,6 +494,7 @@ footer a {
 
 <footer>
     <p>&copy; Price Prestige Motors &nbsp;·&nbsp; Luxury vehicles, exceptional service</p>
+    <a href="privacy.php">Privacy policy</a>
     <a href="stats.php">Dashboard</a>
 </footer>
 </body>

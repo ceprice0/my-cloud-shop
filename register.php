@@ -133,6 +133,8 @@ label{
 
 <input type="submit" value="Create Account" class="btn form-submit">
 
+<p>Read our <a href="privacy.php">privacy policy</a> to see how we use and protect your data.</p>
+
 </form>
 
 <a href="index.php" class="form-link">
