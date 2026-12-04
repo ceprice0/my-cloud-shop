@@ -38,7 +38,7 @@ a{color:#171717}
 <tr><td>Google account identifier, name and verified email (only if you choose “Continue with Google”)</td><td>Signing you in with Google</td><td>Contract</td></tr>
 <tr><td>Multi-factor authentication secret (only if you turn MFA on)</td><td>Checking the codes from your authenticator app</td><td>Contract</td></tr>
 <tr><td>Orders: vehicles, quantities, prices, chosen simulated payment method and order status</td><td>Processing and tracking your orders</td><td>Contract</td></tr>
-<tr><td>Cart, favourites, comparisons and enquiries</td><td>Remembering your choices while you browse. Held only in your session, not saved to the database.</td><td>Contract</td></tr>
+<tr><td>Cart, favourites, recently viewed vehicles, comparisons and enquiries</td><td>Remembering your choices while you browse. Held only in your session, not saved to the database.</td><td>Contract</td></tr>
 </table>
 <p>We do not collect payment card details. All payments on this site are simulated. We do not use advertising or analytics cookies, and we do not sell or share your data for marketing.</p>
 
@@ -50,7 +50,7 @@ a{color:#171717}
 <p>Service providers that process data for us: Microsoft (hosting and database) and, only if you use it, Google (sign-in).</p>
 
 <h2>How long we keep it</h2>
-<p>Account and order data is kept while your account exists. Session data (cart, favourites, enquiries) is discarded when your session ends. Because this is a coursework project, all data will be deleted when the project is decommissioned.</p>
+<p>Account and order data is kept while your account exists. Session data (cart, favourites, recently viewed vehicles, enquiries) is discarded when your session ends. Because this is a coursework project, all data will be deleted when the project is decommissioned.</p>
 
 <h2>Your rights</h2>
 <p>You can ask to access, correct, delete or receive a copy of your data, or object to or restrict how it is used. Email <a href="mailto:ceprice0@gmail.com">ceprice0@gmail.com</a> and we will respond within one month. You can also complain to the Information Commissioner’s Office at <a href="https://ico.org.uk/make-a-complaint/">ico.org.uk</a>.</p>
