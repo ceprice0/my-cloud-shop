@@ -21,8 +21,11 @@ function start_user_session(bool $remember = false): void
         header('X-Frame-Options: DENY');
         header('Referrer-Policy: strict-origin-when-cross-origin');
         header('Permissions-Policy: camera=(), microphone=(), geolocation=()');
-        // Restricts plugins, <base> hijacking and framing without blocking the pages' inline scripts.
-        header("Content-Security-Policy: object-src 'none'; base-uri 'self'; frame-ancestors 'none'");
+        // Allow-list of the only external hosts the pages use; inline scripts/styles remain until moved to files.
+        header("Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; "
+            . "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; "
+            . "img-src 'self' data: https:; connect-src 'self'; form-action 'self'; "
+            . "object-src 'none'; base-uri 'self'; frame-ancestors 'none'");
         header('Cross-Origin-Opener-Policy: same-origin');
         header_remove('X-Powered-By');
         if ($isHttps) {
