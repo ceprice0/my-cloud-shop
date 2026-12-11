@@ -21,6 +21,10 @@ function start_user_session(bool $remember = false): void
         header('X-Frame-Options: DENY');
         header('Referrer-Policy: strict-origin-when-cross-origin');
         header('Permissions-Policy: camera=(), microphone=(), geolocation=()');
+        // Restricts plugins, <base> hijacking and framing without blocking the pages' inline scripts.
+        header("Content-Security-Policy: object-src 'none'; base-uri 'self'; frame-ancestors 'none'");
+        header('Cross-Origin-Opener-Policy: same-origin');
+        header_remove('X-Powered-By');
         if ($isHttps) {
             header('Strict-Transport-Security: max-age=31536000; includeSubDomains');
         }
