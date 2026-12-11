@@ -1,0 +1,2 @@
+# RFC 6238 published TOTP test vector used by tests/auth_test.php, not a real secret
+34a852f2257a84135289d27409f69b24df179491:tests/auth_test.php:generic-api-key:5
